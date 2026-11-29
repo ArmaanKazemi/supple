@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Figure } from '../figures/Figure';
+import { MediaView } from '../ui/Media';
 import { addSession, getDay, getMoves, getRoutine, getSettings, uid } from '../db/db';
 import { contextFor } from '../lib/plan';
 import { dateKey, formatClock } from '../lib/date';
@@ -388,7 +389,7 @@ function Session({ routine, settings, segs, moves, ctx }: Loaded) {
             <span ref={pacerEl} className="pacer" style={{ transform: `scale(${pacerScale})` }} />
           )}
           <div className={`ring-figure${seg.kind === 'prep' ? ' preview' : ''}`} key={seg.move.id}>
-            <Figure id={seg.move.figure ?? seg.move.id} still={phase === 'paused'} />
+            {seg.move.mediaId ? <MediaView id={seg.move.mediaId} className="ring-media" /> : <Figure id={seg.move.figure ?? seg.move.id} still={phase === 'paused'} />}
           </div>
           <div className="label light phase-label">{label}</div>
           {seg.kind === 'work' && seg.reps ? (
