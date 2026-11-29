@@ -195,19 +195,22 @@ h1, h2, p { margin: 0; }
 
 /* ---------- Player ---------- */
 .player {
-  /* 100lvh reaches the very bottom edge of the screen in a home-screen app,
-     including the strip behind the home indicator. */
-  position: fixed; top: 0; left: 0; right: 0; height: 100lvh;
+  /* Fill exactly the area iOS gives the page. In some iOS versions a home-screen
+     app gets a strip below that area which the page can't draw into; the root
+     colour fills it and the backdrop fades into that same colour. */
+  position: fixed; inset: 0;
   display: flex; flex-direction: column; isolation: isolate;
-  padding: calc(var(--safe-top) + 10px) 18px calc(var(--safe-bottom) + 18px);
+  padding: calc(var(--safe-top) + 10px) 18px var(--player-pb, calc(var(--safe-bottom) + 18px));
   touch-action: manipulation;
 }
 /* Paint the backdrop well past every edge so no strip of page shows on iOS. */
-.player > .bd { inset: -120px 0 -240px 0; }
+.player > .bd { inset: -120px 0 0 0; }
 /* During a session: no page scrolling, and nothing may clip the player.
    The root colour fills any strip iOS keeps outside the page. */
-html.lock { overflow: hidden; overscroll-behavior: none; background: var(--session-root, #14150f); }
-html.lock body { overflow: visible; overscroll-behavior: none; background: transparent; }
+html.lock, html.lock body { overflow: hidden; overscroll-behavior: none; background: var(--session-root, #14150f); }
+.player .bd-shade-full {
+  background: linear-gradient(180deg, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0.15) 35%, rgba(0,0,0,0.35) 70%, var(--session-root, #14150f) 100%);
+}
 .story-bars { display: flex; gap: 4px; padding: 4px 2px 0; }
 .story-bar { flex: 1; height: 2px; border-radius: 2px; background: rgba(255, 255, 255, 0.25); overflow: hidden; }
 .story-bar span { display: block; height: 100%; background: #fff; transition: width 1s linear; }

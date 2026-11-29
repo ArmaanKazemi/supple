@@ -157,7 +157,7 @@ function SessionCard({ p, nowMin }: { p: PlannedSession; nowMin: number }) {
     <a className={`session${p.done ? ' done' : ''}`} href={`#/play/${p.routine.id}`}>
       <div className="session-thumb">
         <Backdrop mood={p.routine.backdrop} seed={2} shade="none" />
-        {!p.done && p.routine.steps[0] && <div className="thumb-fig"><Figure id={p.routine.steps[0].moveId} /></div>}
+        {!p.done && p.routine.steps[0] && <div className="thumb-fig"><Figure id={p.routine.steps[0].moveId} still /></div>}
         {p.done && <span className="thumb-check"><Icon name="check" size={18} stroke={2.2} /></span>}
       </div>
       <div className="session-body">
