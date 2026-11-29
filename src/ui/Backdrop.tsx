@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useEffect, useState } from 'react';
 import type { Backdrop as BackdropId } from '../types';
 
 /**
@@ -53,14 +53,36 @@ function svgFor(id: BackdropId, seed: number) {
 <g filter="url(#s)" opacity="0.9"><g transform="rotate(${m.angle} ${W / 2} ${H / 2})">${shapes.slice(0, 6).join('')}</g></g>
 <g filter="url(#b)"><g transform="rotate(${m.angle} ${W / 2} ${H / 2})">${shapes.join('')}</g></g>
 </svg>`;
-  return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-const cache = new Map<string, string>();
-function backdropUrl(id: BackdropId, seed: number) {
+// Rasterise each SVG once into a small bitmap. Safari re-renders filtered SVG
+// backgrounds on every repaint, which is what made scrolling and the session
+// screen stutter. A 240 × 480 bitmap scaled up looks identical (it's blurry anyway).
+const cache = new Map<string, Promise<string>>();
+function backdropUrl(id: BackdropId, seed: number): Promise<string> {
   const key = `${id}:${seed}`;
   let v = cache.get(key);
-  if (!v) cache.set(key, (v = svgFor(id, seed)));
+  if (!v) {
+    const svg = svgFor(id, seed);
+    v = new Promise<string>((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const c = document.createElement('canvas');
+          c.width = 240;
+          c.height = 480;
+          c.getContext('2d')!.drawImage(img, 0, 0, 240, 480);
+          c.toBlob((b) => resolve(b ? `url(${URL.createObjectURL(b)})` : `url("${img.src}")`), 'image/jpeg', 0.9);
+        } catch {
+          resolve(`url("${img.src}")`);
+        }
+      };
+      img.onerror = () => resolve('none');
+      img.src = svg;
+    });
+    cache.set(key, v);
+  }
   return v;
 }
 
@@ -74,14 +96,19 @@ interface Props {
   photoUrl?: string;
   /** Darken toward the bottom so text stays legible. */
   shade?: 'none' | 'bottom' | 'full';
-  drift?: boolean;
 }
 
-export const Backdrop = memo(function Backdrop({ mood, seed = 1, photoUrl, shade = 'bottom', drift }: Props) {
-  const bg = useMemo(() => (photoUrl ? `url(${photoUrl})` : backdropUrl(mood, seed)), [mood, seed, photoUrl]);
+export const Backdrop = memo(function Backdrop({ mood, seed = 1, photoUrl, shade = 'bottom' }: Props) {
+  const [bg, setBg] = useState<string>();
+  useEffect(() => {
+    if (photoUrl) return setBg(`url(${photoUrl})`);
+    let alive = true;
+    backdropUrl(mood, seed).then((u) => alive && setBg(u));
+    return () => { alive = false; };
+  }, [mood, seed, photoUrl]);
   return (
-    <div className="bd" aria-hidden>
-      <div className={`bd-img${drift ? ' bd-drift' : ''}${photoUrl ? ' bd-photo' : ''}`} style={{ backgroundImage: bg }} />
+    <div className="bd" aria-hidden style={{ backgroundColor: MOODS[mood].base }}>
+      <div className={`bd-img${photoUrl ? ' bd-photo' : ''}${bg ? ' ready' : ''}`} style={bg ? { backgroundImage: bg } : undefined} />
       <div className="bd-grain" style={{ backgroundImage: GRAIN }} />
       {shade !== 'none' && <div className={`bd-shade bd-shade-${shade}`} />}
     </div>

@@ -10,6 +10,7 @@ import type { DayType, Recovery } from '../types';
 import { Backdrop } from '../ui/Backdrop';
 import { Ring } from '../ui/Ring';
 import { Icon } from '../ui/Icon';
+import { Figure } from '../figures/Figure';
 
 const DAY_LABEL: Record<DayType, string> = {
   pull: 'Pull day', legs: 'Leg day', push: 'Push day', rest: 'Rest day', vo2: 'VO2 max intervals', bjj: 'BJJ', run: 'Run',
@@ -71,7 +72,7 @@ export function Today() {
 
       {/* Hero */}
       <section className="hero card-photo fade-up">
-        <Backdrop mood="moss" seed={3} drift />
+        <Backdrop mood="moss" seed={3} />
         <div className="hero-ring">
           <Ring size={232} progress={pct} stroke={3}>
             <div className="label light">Mobility today</div>
@@ -156,6 +157,7 @@ function SessionCard({ p, nowMin }: { p: PlannedSession; nowMin: number }) {
     <a className={`session${p.done ? ' done' : ''}`} href={`#/play/${p.routine.id}`}>
       <div className="session-thumb">
         <Backdrop mood={p.routine.backdrop} seed={2} shade="none" />
+        {!p.done && p.routine.steps[0] && <div className="thumb-fig"><Figure id={p.routine.steps[0].moveId} still /></div>}
         {p.done && <span className="thumb-check"><Icon name="check" size={18} stroke={2.2} /></span>}
       </div>
       <div className="session-body">

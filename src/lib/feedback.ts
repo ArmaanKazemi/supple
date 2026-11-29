@@ -60,23 +60,28 @@ export function chime(cue: Cue) {
 // iPhone Safari has no navigator.vibrate. Since iOS 18, toggling a native
 // <input type="checkbox" switch> plays a system haptic, so we use that as a fallback.
 let hapticLabel: HTMLLabelElement | null = null;
+function tapHaptic() {
+  if (!hapticLabel) {
+    hapticLabel = document.createElement('label');
+    hapticLabel.ariaHidden = 'true';
+    hapticLabel.style.display = 'none';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.setAttribute('switch', '');
+    hapticLabel.appendChild(input);
+    document.head.appendChild(hapticLabel);
+  }
+  hapticLabel.click();
+}
 export function buzz(pattern: number | number[] = 40) {
   if ('vibrate' in navigator && typeof navigator.vibrate === 'function') {
     navigator.vibrate(pattern);
     return;
   }
   try {
-    if (!hapticLabel) {
-      hapticLabel = document.createElement('label');
-      const input = document.createElement('input');
-      input.type = 'checkbox';
-      input.setAttribute('switch', '');
-      hapticLabel.appendChild(input);
-      hapticLabel.style.cssText = 'position:fixed;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden';
-      document.body.appendChild(hapticLabel);
-    }
-    const n = Array.isArray(pattern) ? Math.ceil(pattern.length / 2) : 1;
-    for (let i = 0; i < n; i++) setTimeout(() => hapticLabel?.click(), i * 140);
+    // Must run synchronously inside the tap for iOS to allow it.
+    tapHaptic();
+    if (Array.isArray(pattern) && pattern.length > 2) setTimeout(() => { try { tapHaptic(); } catch { /* */ } }, 160);
   } catch {
     /* no haptics */
   }

@@ -3,6 +3,7 @@ import { Today } from './screens/Today';
 import { Player } from './screens/Player';
 import { Settings } from './screens/Settings';
 import { Placeholder } from './screens/Placeholder';
+import { FigureSheet } from './screens/FigureSheet';
 import { TabBar } from './ui/TabBar';
 
 const getPath = () => location.hash.replace(/^#/, '') || '/';
@@ -17,6 +18,8 @@ export function App() {
 
   const play = path.match(/^\/play\/(.+)$/);
   if (play) return <Player key={play[1]} routineId={decodeURIComponent(play[1])} />;
+
+  if (path === '/figures') return <FigureSheet />;
 
   let screen;
   if (path.startsWith('/settings')) screen = <Settings />;

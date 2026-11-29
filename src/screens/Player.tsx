@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Figure } from '../figures/Figure';
 import { addSession, getMoves, getRoutine, getSettings, uid } from '../db/db';
 import { dateKey, formatClock } from '../lib/date';
 import { buzz, chime, keepAwake, unlockAudio, type Cue } from '../lib/feedback';
@@ -39,6 +40,14 @@ export function Player({ routineId }: { routineId: string }) {
   return <Session {...data} />;
 }
 
+function breathAt(p: { inhale: number; exhale: number }, sec: number) {
+  const cyc = p.inhale + p.exhale;
+  const t = sec % cyc;
+  const inhale = t < p.inhale;
+  const k = inhale ? t / p.inhale : 1 - (t - p.inhale) / p.exhale;
+  return { scale: 0.55 + 0.45 * (0.5 - 0.5 * Math.cos(Math.PI * k)), label: inhale ? `INHALE ${p.inhale}` : `EXHALE ${p.exhale}` };
+}
+
 function Session({ routine, settings, segs }: Loaded) {
   const [phase, setPhase] = useState<Phase>('intro');
   const [, setFrame] = useState(0);
@@ -53,7 +62,10 @@ function Session({ routine, settings, segs }: Loaded) {
     workDone: new Map<number, number>(),
     lastTick: -1,
     logged: false,
+    renderKey: '',
   });
+  const ringCtl = useRef<((p: number) => void) | null>(null);
+  const pacerEl = useRef<HTMLSpanElement>(null);
 
   const planned = useMemo(() => workSeconds(segs), [segs]);
   const steps = routine.steps.length;
@@ -150,7 +162,20 @@ function Session({ routine, settings, segs }: Loaded) {
         e.lastTick = secLeft;
         if (settings.sound) chime('tick');
       }
-      setFrame((f) => (f + 1) % 1e6);
+      // Smooth parts are written straight to the DOM; React only re-renders
+      // when the number, label or move changes (a few times a second at most).
+      ringCtl.current?.(e.remainingMs / (seg.durationSec * 1000));
+      let breath = '';
+      if (seg.kind === 'work' && seg.pacer) {
+        const b = breathAt(seg.pacer, elapsed / 1000);
+        breath = b.label;
+        if (pacerEl.current) pacerEl.current.style.transform = `scale(${b.scale.toFixed(3)})`;
+      }
+      const key = `${e.idx}|${secLeft}|${breath}`;
+      if (key !== e.renderKey) {
+        e.renderKey = key;
+        setFrame((f) => (f + 1) % 1e6);
+      }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -166,7 +191,13 @@ function Session({ routine, settings, segs }: Loaded) {
     return () => window.removeEventListener('pagehide', onHide);
   }, [phase, log]);
 
-  useEffect(() => () => keepAwake(false), []);
+  useEffect(() => {
+    document.documentElement.classList.add('lock');
+    return () => {
+      document.documentElement.classList.remove('lock');
+      keepAwake(false);
+    };
+  }, []);
 
   const begin = () => {
     unlockAudio();
@@ -215,7 +246,7 @@ function Session({ routine, settings, segs }: Loaded) {
     const mins = Math.round(segs.reduce((a, s) => a + s.durationSec, 0) / 60);
     return (
       <div className="player">
-        <Backdrop mood={routine.backdrop} seed={5} shade="full" drift />
+        <Backdrop mood={routine.backdrop} seed={5} shade="full" />
         <div className="player-top">
           <span className="label light">{routine.kind === 'custom' ? 'Routine' : routine.kind.toUpperCase()}</span>
           <a className="glass-btn" href="#/" aria-label="Close"><Icon name="close" /></a>
@@ -250,7 +281,7 @@ function Session({ routine, settings, segs }: Loaded) {
     const done = completedSec();
     return (
       <div className="player">
-        <Backdrop mood={routine.backdrop} seed={8} shade="full" drift />
+        <Backdrop mood={routine.backdrop} seed={5} shade="full" />
         <div className="player-top"><span /><a className="glass-btn" href="#/" aria-label="Close"><Icon name="close" /></a></div>
         <div className="center-col grow">
           <Ring size={240} progress={1}>
@@ -294,19 +325,16 @@ function Session({ routine, settings, segs }: Loaded) {
   let pacerScale = 1;
   if (seg.kind === 'prep') label = seg.prepLabel ?? 'GET READY';
   else if (seg.pacer) {
-    const cyc = seg.pacer.inhale + seg.pacer.exhale;
-    const t = elapsedSec % cyc;
-    const inhale = t < seg.pacer.inhale;
-    const k = inhale ? t / seg.pacer.inhale : 1 - (t - seg.pacer.inhale) / seg.pacer.exhale;
-    pacerScale = 0.55 + 0.45 * (0.5 - 0.5 * Math.cos(Math.PI * k));
-    label = inhale ? `INHALE ${seg.pacer.inhale}` : `EXHALE ${seg.pacer.exhale}`;
+    const b = breathAt(seg.pacer, elapsedSec);
+    pacerScale = b.scale;
+    label = b.label;
   } else label = seg.reps ? 'REPS' : 'HOLD';
+  if (seg.sideLabel) label += ` · ${seg.sideLabel}`;
 
-  const sides = seg.move.sides === 'each' ? seg.move.sideLabels ?? ['L', 'R'] : null;
 
   return (
     <div className={`player${seg.kind === 'prep' ? ' is-prep' : ''}`}>
-      <Backdrop mood={routine.backdrop} seed={seg.stepIndex + 11} shade="full" drift />
+      <Backdrop mood={routine.backdrop} seed={5} shade="full" />
       <div className="story-bars">
         {stepFill.map((f, i) => <span key={i} className="story-bar"><span style={{ width: `${f * 100}%` }} /></span>)}
       </div>
@@ -320,26 +348,21 @@ function Session({ routine, settings, segs }: Loaded) {
       </div>
 
       <div className="stage">
-        <Ring size={268} progress={frac} stroke={seg.kind === 'prep' ? 2 : 3} color={seg.kind === 'prep' ? 'rgba(255,255,255,0.85)' : 'var(--lime)'} animate={false}>
+        <Ring size={Math.min(272, Math.round(window.innerHeight * 0.33))} progress={frac} stroke={3} control={ringCtl} animate={false}
+          color={seg.kind === 'prep' ? 'rgba(255,255,255,0.85)' : 'var(--lime)'}>
           {seg.pacer && seg.kind === 'work' && (
-            <span className="pacer" style={{ transform: `scale(${pacerScale})` }} />
+            <span ref={pacerEl} className="pacer" style={{ transform: `scale(${pacerScale})` }} />
           )}
-          <div className="label light phase-label" key={label}>{label}</div>
+          <div className={`ring-figure${seg.kind === 'prep' ? ' preview' : ''}`} key={seg.move.id}>
+            <Figure id={seg.move.id} still={phase === 'paused'} />
+          </div>
+          <div className="label light phase-label">{label}</div>
           {seg.kind === 'work' && seg.reps ? (
-            <>
-              <div className="big-num">{seg.reps}</div>
-              <div className="sub">{formatClock(remaining / 1000)} s</div>
-            </>
+            <div className="mid-num">{seg.reps}<span className="mid-unit">reps</span></div>
           ) : (
-            <div className="big-num">{formatClock(remaining / 1000)}</div>
+            <div className="mid-num">{formatClock(remaining / 1000)}</div>
           )}
         </Ring>
-
-        {sides && (
-          <div className="sides">
-            {sides.map((s, i) => <span key={s} className={`side${seg.side === i ? ' on' : ''}`}>{s}</span>)}
-          </div>
-        )}
 
         <div className="move-text" key={`${seg.move.id}-${seg.kind === 'prep' ? 'p' : 'w'}`}>
           <h2 className="move-name">{seg.move.name}</h2>
