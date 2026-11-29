@@ -287,3 +287,10 @@ html.lock, html.lock body { overflow: hidden; overscroll-behavior: none; backgro
 .figure-sheet { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 16px; background: linear-gradient(160deg,#55663f,#26301c); }
 .figure-cell { background: rgba(0,0,0,0.25); border-radius: 14px; padding: 6px; }
 .build { text-align: center; padding: 8px 0 0; color: var(--faint); }
+
+/* ---------- PNF + swaps ---------- */
+.pnf-cue { margin: 10px auto 0; max-width: 320px; font-size: 16px; line-height: 1.4; color: rgba(255,255,255,0.85); }
+.pnf-contract { color: var(--yellow); }
+.pnf-round { margin-top: 10px; }
+.intro-note { font-size: 14px; color: var(--red); background: rgba(232,102,111,0.12); border-radius: 12px; padding: 10px 12px; }
+.swap-tag { display: block; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--lime); margin-top: 3px; }

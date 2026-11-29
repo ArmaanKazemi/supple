@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Figure } from '../figures/Figure';
-import { addSession, getMoves, getRoutine, getSettings, uid } from '../db/db';
+import { addSession, getDay, getMoves, getRoutine, getSettings, uid } from '../db/db';
+import { contextFor } from '../lib/plan';
 import { dateKey, formatClock } from '../lib/date';
 import { buzz, chime, keepAwake, unlockAudio, type Cue } from '../lib/feedback';
-import { buildTimeline, doseLabel, workSeconds, type Segment } from '../lib/timeline';
+import { buildTimeline, doseLabel, resolveStep, workSeconds, type PlanContext, type Segment } from '../lib/timeline';
 import type { Move, Routine, Settings } from '../types';
 import { Backdrop, moodRoot } from '../ui/Backdrop';
 import { Icon } from '../ui/Icon';
@@ -12,6 +13,7 @@ import { Ring } from '../ui/Ring';
 type Phase = 'intro' | 'running' | 'paused' | 'done';
 
 interface Loaded {
+  ctx: PlanContext;
   routine: Routine;
   moves: Map<string, Move>;
   settings: Settings;
@@ -22,9 +24,10 @@ export function Player({ routineId }: { routineId: string }) {
   const [data, setData] = useState<Loaded | null | undefined>();
   useEffect(() => {
     (async () => {
-      const [routine, moves, settings] = await Promise.all([getRoutine(routineId), getMoves(), getSettings()]);
+      const [routine, moves, settings, day] = await Promise.all([getRoutine(routineId), getMoves(), getSettings(), getDay(dateKey())]);
       if (!routine) return setData(null);
-      setData({ routine, moves, settings, segs: buildTimeline(routine, moves) });
+      const ctx = contextFor(settings, day.recovery);
+      setData({ routine, moves, settings, ctx, segs: buildTimeline(routine, moves, ctx) });
     })();
   }, [routineId]);
 
@@ -40,6 +43,15 @@ export function Player({ routineId }: { routineId: string }) {
   return <Session {...data} />;
 }
 
+function pnfCue(seg: Segment) {
+  switch (seg.pnf?.phase) {
+    case 'stretch': return seg.pnf.round === 1 ? `${seg.move.cues[0]} Ease into the stretch.` : 'Ease back into the stretch.';
+    case 'contract': return `${seg.move.contractCue ?? 'Push gently against the stretch.'} About 30% effort, no movement.`;
+    case 'relax': return 'Breathe out, let go, and sink a little deeper.';
+    default: return '';
+  }
+}
+
 function breathAt(p: { inhale: number; exhale: number }, sec: number) {
   const cyc = p.inhale + p.exhale;
   const t = sec % cyc;
@@ -48,7 +60,7 @@ function breathAt(p: { inhale: number; exhale: number }, sec: number) {
   return { scale: 0.55 + 0.45 * (0.5 - 0.5 * Math.cos(Math.PI * k)), label: inhale ? `INHALE ${p.inhale}` : `EXHALE ${p.exhale}` };
 }
 
-function Session({ routine, settings, segs }: Loaded) {
+function Session({ routine, settings, segs, moves, ctx }: Loaded) {
   const [phase, setPhase] = useState<Phase>('intro');
   const [, setFrame] = useState(0);
   const [confirmEnd, setConfirmEnd] = useState(false);
@@ -129,7 +141,9 @@ function Session({ routine, settings, segs }: Loaded) {
     e.remainingMs = seg.durationSec * 1000;
     e.lastTick = -1;
     if (!quiet) {
-      if (seg.kind === 'work') cue('go');
+      if (seg.pnf?.phase === 'contract') cue('contract');
+      else if (seg.pnf?.phase === 'relax') cue('relax');
+      else if (seg.kind === 'work') cue('go');
       else if (seg.prepLabel === 'SWITCH SIDES') cue('side');
       else cue('move');
     }
@@ -267,16 +281,23 @@ function Session({ routine, settings, segs }: Loaded) {
           <h1 className="display">{routine.name}</h1>
           <p className="intro-blurb">{routine.blurb}</p>
           <div className="label light">{mins} min · {steps} moves</div>
+          {ctx.gentle && <div className="intro-note">Red recovery: gentle version, no hard contractions, shorter holds.</div>}
           <ol className="intro-list">
             {routine.steps.map((st, i) => {
-              const seg = segs.find((s) => s.stepIndex === i && s.kind === 'work');
-              if (!seg) return null;
-              const dose = st.dose ?? seg.move.dose;
+              const r = resolveStep(st, moves, ctx);
+              if (!r) return null;
               return (
                 <li key={i}>
                   <span className="intro-num">{String(i + 1).padStart(2, '0')}</span>
-                  <span className="intro-name">{seg.move.name}</span>
-                  <span className="intro-dose">{doseLabel(dose)}{seg.move.sides === 'each' ? ' / side' : ''}</span>
+                  <span className="intro-name">
+                    {r.move.name}
+                    {r.original && (
+                      <span className="swap-tag">
+                        {r.reason === 'recovery' ? 'gentle' : `${r.original.joints.filter((j) => ctx.sensitiveJoints?.includes(j)).join(' + ')}-friendly`} · instead of {r.original.name}
+                      </span>
+                    )}
+                  </span>
+                  <span className="intro-dose">{doseLabel(r.dose)}{r.move.sides === 'each' ? ' / side' : ''}</span>
                 </li>
               );
             })}
@@ -330,7 +351,7 @@ function Session({ routine, settings, segs }: Loaded) {
 
   // Next up: the next work segment that isn't this one
   const curWork = seg.kind === 'work' ? e.idx : e.idx + 1;
-  const nextWork = segs.slice(curWork + 1).find((s) => s.kind === 'work');
+  const nextWork = segs.slice(curWork + 1).find((s) => s.kind === 'work' && !(s.move === seg.move && s.side === seg.side && s.pnf));
   const totalLeft = segs.slice(e.idx + 1).reduce((a, s) => a + s.durationSec, 0) + remaining / 1000;
 
   let label: string;
@@ -340,7 +361,8 @@ function Session({ routine, settings, segs }: Loaded) {
     const b = breathAt(seg.pacer, elapsedSec);
     pacerScale = b.scale;
     label = b.label;
-  } else label = seg.reps ? 'REPS' : 'HOLD';
+  } else if (seg.pnf) label = seg.pnf.phase === 'stretch' ? 'STRETCH' : seg.pnf.phase === 'contract' ? 'CONTRACT' : 'RELAX DEEPER';
+  else label = seg.reps ? 'REPS' : seg.flow ? 'FLOW' : 'HOLD';
   if (seg.sideLabel) label += ` · ${seg.sideLabel}`;
 
 
@@ -361,12 +383,12 @@ function Session({ routine, settings, segs }: Loaded) {
 
       <div className="stage">
         <Ring size={Math.min(272, Math.round(window.innerHeight * 0.33))} progress={frac} stroke={3} control={ringCtl} animate={false}
-          color={seg.kind === 'prep' ? 'rgba(255,255,255,0.85)' : 'var(--lime)'}>
+          color={seg.kind === 'prep' ? 'rgba(255,255,255,0.85)' : seg.pnf?.phase === 'contract' ? 'var(--yellow)' : 'var(--lime)'}>
           {seg.pacer && seg.kind === 'work' && (
             <span ref={pacerEl} className="pacer" style={{ transform: `scale(${pacerScale})` }} />
           )}
           <div className={`ring-figure${seg.kind === 'prep' ? ' preview' : ''}`} key={seg.move.id}>
-            <Figure id={seg.move.id} still={phase === 'paused'} />
+            <Figure id={seg.move.figure ?? seg.move.id} still={phase === 'paused'} />
           </div>
           <div className="label light phase-label">{label}</div>
           {seg.kind === 'work' && seg.reps ? (
@@ -376,11 +398,18 @@ function Session({ routine, settings, segs }: Loaded) {
           )}
         </Ring>
 
-        <div className="move-text" key={`${seg.move.id}-${seg.kind === 'prep' ? 'p' : 'w'}`}>
+        <div className="move-text" key={`${seg.move.id}-${seg.kind === 'prep' ? 'p' : 'w'}-${seg.pnf?.phase ?? ''}`}>
           <h2 className="move-name">{seg.move.name}</h2>
-          <ul className="cues">
-            {seg.move.cues.map((c, i) => <li key={i}>{c}</li>)}
-          </ul>
+          {seg.pnf ? (
+            <>
+              <p className={`pnf-cue pnf-${seg.pnf.phase}`}>{pnfCue(seg)}</p>
+              <div className="label light pnf-round">Round {seg.pnf.round} of {seg.pnf.rounds}</div>
+            </>
+          ) : (
+            <ul className="cues">
+              {seg.move.cues.map((c, i) => <li key={i}>{c}</li>)}
+            </ul>
+          )}
         </div>
       </div>
 
@@ -389,7 +418,7 @@ function Session({ routine, settings, segs }: Loaded) {
           <div className="next-up">
             <span className="label light">Next</span>
             <span className="next-name">{nextWork.move.name}{nextWork.sideLabel ? ` · ${nextWork.sideLabel}` : ''}</span>
-            <span className="label light">{nextWork.reps ? `${nextWork.reps} reps` : `${nextWork.durationSec} s`}</span>
+            <span className="label light">{nextWork.reps ? `${nextWork.reps} reps` : nextWork.pnf ? 'PNF' : `${nextWork.durationSec} s`}</span>
           </div>
         ) : (
           <div className="next-up"><span className="label light">Last move</span></div>

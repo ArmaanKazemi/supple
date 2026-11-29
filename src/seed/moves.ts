@@ -1,6 +1,7 @@
 import type { Move } from '../types';
 
 const hold = (seconds: number) => ({ kind: 'hold' as const, seconds });
+const flow = (seconds: number) => ({ kind: 'flow' as const, seconds });
 const reps = (n: number, secondsPerRep: number) => ({ kind: 'reps' as const, reps: n, secondsPerRep });
 
 export const SEED_MOVES: Move[] = [
@@ -120,7 +121,7 @@ export const SEED_MOVES: Move[] = [
       'Inhale, let the belly sink and chest open.',
       'Exhale, round up one vertebra at a time.',
     ],
-    dose: hold(60),
+    dose: flow(60),
     sides: 'none',
     bodyAreas: ['spine'],
     joints: ['wrist'],
@@ -159,7 +160,7 @@ export const SEED_MOVES: Move[] = [
       'Lean back on your hands and slowly rotate knees to the other side.',
       'Pause a breath at each side.',
     ],
-    dose: hold(60),
+    dose: flow(60),
     sides: 'none',
     bodyAreas: ['hips'],
     joints: ['hip', 'knee'],
@@ -172,7 +173,7 @@ export const SEED_MOVES: Move[] = [
       'Sit back on your hands, feet wide and flat.',
       'Let both knees fall side to side, only as far as is comfortable.',
     ],
-    dose: hold(60),
+    dose: flow(60),
     sides: 'none',
     bodyAreas: ['hips'],
     joints: [],

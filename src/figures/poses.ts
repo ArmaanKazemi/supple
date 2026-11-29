@@ -294,6 +294,129 @@ export const FIGURES: Record<string, FigureDef> = {
     frames: [P(stand, { armN: [22, 22], armF: [-18, -18], legN: [5, 5, 90], legF: [-5, -4, 90] })],
     glow: ['ankleN', 'ankleF'],
   },
+
+  // ---------------------------------------------------------------- PNF · pull
+  'lat-stretch': {
+    frames: [{
+      x: 60, y: 104, torso: 98, curve: 3, head: 4,
+      armN: [120, 112], armF: [118, 110],
+      legN: [8, -92, -95], legF: [6, -92, -95],
+    }],
+    props: [{ type: 'block', x: 112, y: 106, w: 54, h: 32, r: 6 }],
+    highlight: ['armN-upper', 'torso'],
+  },
+  'lat-wall-lean': {
+    frames: [P(stand, { x: 74, y: 72, torso: 84, head: 0, armN: [94, 94], armF: [92, 92], legN: [8, -6, 90], legF: [6, -6, 90] })],
+    props: [{ type: 'wall', x: 166 }],
+    highlight: ['armN-upper', 'torso'],
+  },
+  'biceps-wall': {
+    frames: [P(stand, { x: 104, torso: 2, armN: [-84, -88], armF: [6, 4] })],
+    props: [{ type: 'wall', x: 50 }],
+    highlight: ['armN-upper', 'armN-fore'],
+    glow: ['shoulderN'],
+  },
+  'upper-back-round': {
+    frames: [P(stand, { x: 96, torso: 8, curve: -6, head: 25, armN: [86, 92], armF: [84, 90], legN: [6, -4, 90], legF: [4, -4, 90] })],
+    highlight: ['torso'],
+  },
+
+  // ---------------------------------------------------------------- PNF · legs
+  'quad-standing': {
+    frames: [P(stand, { x: 96, armN: [-22, -8], armF: [74, 82], legN: [-6, -168, -100], legF: [0, 0, 90] })],
+    props: [{ type: 'wall', x: 148 }],
+    highlight: ['legN-thigh'],
+  },
+  'quad-strap': {
+    frames: [P(stand, { x: 96, armN: [-12, -2], armF: [74, 82], legN: [-8, -110, -60], legF: [0, 0, 90] })],
+    props: [{ type: 'wall', x: 148 }, { type: 'strap', from: 'wristN', to: 'ankleN' }],
+    highlight: ['legN-thigh'],
+  },
+  'calf-wall': {
+    frames: [P(stand, { x: 98, y: 74, torso: 14, armN: [76, 84], armF: [74, 82], legN: [-20, -20, 90], legF: [16, -8, 90] })],
+    props: [{ type: 'wall', x: 152 }],
+    highlight: ['legN-shin'],
+  },
+
+  // ---------------------------------------------------------------- PNF · push
+  'front-shoulder': {
+    frames: [P(stand, { x: 100, torso: 16, head: 4, armN: [-58, -58], armF: [-55, -55] })],
+    highlight: ['armN-upper'],
+    glow: ['shoulderN', 'chest'],
+  },
+  'front-shoulder-bench': {
+    frames: [P(stand, { x: 104, y: 86, torso: 4, armN: [-27, -27], armF: [-25, -25], legN: [45, -35, 90], legF: [43, -35, 90] })],
+    props: [{ type: 'block', x: 58, y: 91, w: 30, h: 47, r: 5 }],
+    highlight: ['armN-upper'],
+    glow: ['shoulderN'],
+  },
+  'triceps-overhead': {
+    frames: [P(stand, { x: 100, y: 74, armN: [192, -14], armF: [150, 255] })],
+    highlight: ['armN-upper'],
+    glow: ['elbowN'],
+  },
+  'cross-body': {
+    frames: [P(standFront, { armN: [86, 92], armF: [-15, -95] })],
+    highlight: ['armN-upper'],
+    glow: ['shoulderN'],
+  },
+
+  // ---------------------------------------------------------------- weekly long session
+  'down-dog': {
+    frames: [{
+      x: 96, y: 74, torso: 132, curve: 0, head: 0,
+      armN: [42, 42], armF: [40, 40], legN: [-24, -24, 80], legF: [-22, -22, 80],
+    }],
+    highlight: ['legN-thigh', 'legN-shin'],
+    glow: ['shoulderN'],
+  },
+  'half-split': {
+    frames: [{
+      x: 76, y: 103, torso: 62, curve: -3, head: 10,
+      armN: [4, 4], armF: [2, 2], legN: [60, 60, 160], legF: [0, -90, -92],
+    }],
+    highlight: ['legN-thigh'],
+  },
+  'thread-needle': {
+    frames: [{
+      x: 66, y: 104, torso: 110, head: 10,
+      armN: [-60, -70], armNLen: 0.55, armF: [50, 80], legN: [0, -90, -90], legF: [-2, -90, -90],
+    }],
+    highlight: ['torso'],
+    glow: ['shoulderN'],
+  },
+  puppy: {
+    frames: [{
+      x: 66, y: 103, torso: 114, head: 14,
+      armN: [74, 82], armF: [72, 80], legN: [0, -90, -90], legF: [-2, -90, -90],
+    }],
+    highlight: ['armN-upper', 'torso'],
+  },
+  sphinx: {
+    frames: [{
+      x: 86, y: 132, torso: 60, head: -20,
+      armN: [2, 90], armF: [0, 88], legN: [-90, -90, -100], legF: [-91, -91, -100],
+    }],
+    highlight: ['torso'],
+  },
+  'seated-fold': {
+    frames: [{
+      x: 66, y: 130, torso: 66, curve: -4, head: 10,
+      armN: [76, 84], armF: [74, 82], legN: [90, 90, 175], legF: [91, 91, 175],
+    }],
+    highlight: ['legN-thigh', 'legN-shin'],
+  },
+  'seated-butterfly': {
+    frames: [{
+      view: 'front', x: 100, y: 130, torso: 0, head: 0,
+      armN: [-10, 22], armF: [10, -22], legN: [-100, 72, 90], legF: [100, -72, -90],
+    }],
+    highlight: ['legN-thigh', 'legF-thigh'],
+  },
+  'happy-baby': {
+    frames: [P(supine, { armN: [165, 165], armF: [162, 162], legN: [212, 180, 90], legF: [208, 178, 90] })],
+    glow: ['pelvis'],
+  },
 };
 
 export const FALLBACK: FigureDef = { frames: [stand] };

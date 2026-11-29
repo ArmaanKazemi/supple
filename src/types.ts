@@ -20,6 +20,8 @@ export type Backdrop = 'moss' | 'dusk' | 'sand' | 'sea' | 'ember' | 'fog';
 
 export type Dose =
   | { kind: 'hold'; seconds: number }
+  /** Timed, continuous movement (e.g. 90/90 switches, cat-cow). */
+  | { kind: 'flow'; seconds: number }
   | { kind: 'reps'; reps: number; secondsPerRep: number }
   /** PNF: stretch → contract → relax deeper, repeated for N rounds (per side). */
   | { kind: 'pnf'; stretch: number; contract: number; relax: number; rounds: number };
@@ -44,9 +46,15 @@ export interface Move {
   gentleAltId?: string;
   /** Breathing pacer shown during the hold. */
   pacer?: Pacer;
+  /** For PNF: what to push against during the contraction. */
+  contractCue?: string;
+  /** Diagram to show; defaults to the move id. */
+  figure?: string;
   /** id in the `media` store (user image / video). */
   mediaId?: string;
   custom?: boolean;
+  /** Set once you edit a seeded move, so app updates never overwrite it. */
+  edited?: boolean;
 }
 
 // ---- Routines ---------------------------------------------------------------
@@ -89,6 +97,7 @@ export interface Routine {
   /** For PNF routines: the lift split it belongs to. */
   split?: DayType;
   custom?: boolean;
+  edited?: boolean;
 }
 
 // ---- Settings & logs --------------------------------------------------------

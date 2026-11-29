@@ -2,7 +2,10 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type {
   DayLog, MediaBlob, Move, Routine, SessionLog, Settings, Test, TestResult,
 } from '../types';
-import { SEED_MOVES } from '../seed/moves';
+import { SEED_MOVES as BASE_MOVES } from '../seed/moves';
+import { PHASE2_MOVES } from '../seed/moves-phase2';
+
+const SEED_MOVES = [...BASE_MOVES, ...PHASE2_MOVES];
 import { DEFAULT_SETTINGS, SEED_ROUTINES, SEED_TESTS } from '../seed/routines';
 
 interface SuppleDB extends DBSchema {
@@ -20,7 +23,7 @@ interface SuppleDB extends DBSchema {
 export type StoreName = 'moves' | 'routines' | 'settings' | 'days' | 'sessions' | 'tests' | 'testResults' | 'media';
 
 /** Bump when new seed content ships. Seeds never overwrite your edits. */
-const SEED_VERSION = 1;
+const SEED_VERSION = 2;
 
 let dbPromise: Promise<IDBPDatabase<SuppleDB>> | null = null;
 
@@ -50,10 +53,12 @@ async function seed(d: IDBPDatabase<SuppleDB>) {
   const current = (await d.get('meta', 'seedVersion'))?.value as number | undefined;
   if (current && current >= SEED_VERSION) return;
   const tx = d.transaction(['moves', 'routines', 'settings', 'tests', 'meta'], 'readwrite');
+  // Add new seed items, and refresh seeded ones you haven't edited yourself.
   const addMissing = async <T extends { id: string }>(store: 'moves' | 'routines' | 'tests', items: T[]) => {
     const s = tx.objectStore(store);
     for (const item of items) {
-      if (!(await s.get(item.id))) await s.put(item as never);
+      const existing = (await s.get(item.id)) as { custom?: boolean; edited?: boolean } | undefined;
+      if (!existing || (!existing.custom && !existing.edited)) await s.put(item as never);
     }
   };
   await addMissing('moves', SEED_MOVES);
