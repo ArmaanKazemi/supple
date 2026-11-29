@@ -169,4 +169,37 @@ export async function deleteMedia(id: string) {
   await (await db()).delete('media', id);
 }
 
+// ---- Tests -----------------------------------------------------------------
+
+export async function getTests(): Promise<Test[]> {
+  return (await db()).getAll('tests');
+}
+export async function putTest(t: Test) {
+  await (await db()).put('tests', t);
+  changed();
+}
+export async function deleteTest(id: string) {
+  const d = await db();
+  const results = await d.getAllFromIndex('testResults', 'byTest', id);
+  const tx = d.transaction(['tests', 'testResults'], 'readwrite');
+  await Promise.all([tx.objectStore('tests').delete(id), ...results.map((r) => tx.objectStore('testResults').delete(r.id))]);
+  await tx.done;
+  changed();
+}
+export async function getResults(testId?: string): Promise<TestResult[]> {
+  const d = await db();
+  const list = testId ? await d.getAllFromIndex('testResults', 'byTest', testId) : await d.getAll('testResults');
+  return list.sort((a, b) => a.date.localeCompare(b.date));
+}
+export async function putResults(results: TestResult[]) {
+  const tx = (await db()).transaction('testResults', 'readwrite');
+  await Promise.all(results.map((r) => tx.store.put(r)));
+  await tx.done;
+  changed();
+}
+export async function deleteResult(id: string) {
+  await (await db()).delete('testResults', id);
+  changed();
+}
+
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
