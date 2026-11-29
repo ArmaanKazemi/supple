@@ -121,4 +121,52 @@ export async function addSession(s: SessionLog) {
   changed();
 }
 
+// ---- Library editing ---------------------------------------------------------
+
+/** Save a move. Built-in moves are marked as edited so updates never overwrite them. */
+export async function putMove(m: Move) {
+  const seeded = SEED_MOVES.some((x) => x.id === m.id);
+  await (await db()).put('moves', seeded ? { ...m, edited: true } : { ...m, custom: true });
+  changed();
+}
+export async function putRoutine(r: Routine) {
+  const seeded = SEED_ROUTINES.some((x) => x.id === r.id);
+  await (await db()).put('routines', seeded ? { ...r, edited: true } : { ...r, custom: true });
+  changed();
+}
+export async function deleteMove(id: string) {
+  const d = await db();
+  const m = await d.get('moves', id);
+  if (m?.mediaId) await d.delete('media', m.mediaId);
+  await d.delete('moves', id);
+  changed();
+}
+export async function deleteRoutine(id: string) {
+  await (await db()).delete('routines', id);
+  changed();
+}
+export const seedMove = (id: string) => SEED_MOVES.find((m) => m.id === id);
+export const seedRoutine = (id: string) => SEED_ROUTINES.find((r) => r.id === id);
+/** Put a built-in move or routine back to how the app ships it. */
+export async function resetMove(id: string) {
+  const m = seedMove(id);
+  if (m) { await (await db()).put('moves', m); changed(); }
+}
+export async function resetRoutine(id: string) {
+  const r = seedRoutine(id);
+  if (r) { await (await db()).put('routines', r); changed(); }
+}
+
+export async function putMedia(blob: Blob): Promise<string> {
+  const id = uid();
+  await (await db()).put('media', { id, blob, type: blob.type });
+  return id;
+}
+export async function getMedia(id: string) {
+  return (await db()).get('media', id);
+}
+export async function deleteMedia(id: string) {
+  await (await db()).delete('media', id);
+}
+
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
