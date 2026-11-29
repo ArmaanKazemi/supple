@@ -55,10 +55,8 @@ export const FIGURES: Record<string, FigureDef> = {
     glow: ['hipN'],
   },
   'arm-circles': {
-    frames: [0, 90, 180, 270].map((a) => P(stand, { armN: [a + 30, a + 30], armF: [a + 22, a + 22] })),
-    period: 3,
-    mode: 'loop',
-    guides: [{ at: 'shoulderN', r: 44, from: 0, to: 360 }],
+    frames: [P(stand, { armN: [40, 40], armF: [30, 30] }), P(stand, { armN: [150, 150], armF: [140, 140] })],
+    guides: [{ at: 'shoulderN', r: 47, from: 50, to: 140 }],
     glow: ['shoulderN'],
   },
   'arm-circles-low': {
@@ -71,12 +69,8 @@ export const FIGURES: Record<string, FigureDef> = {
     glow: ['shoulderN', 'shoulderF'],
   },
   'hip-circles': {
-    frames: [
-      P(standFront, { x: 94, torso: 6, armN: [-35, 55], armF: [35, -55], legN: [-8, -2, -90], legF: [0, 4, 90] }),
-      P(standFront, { x: 100, y: 68, torso: 0, armN: [-35, 55], armF: [35, -55], legN: [-4, 0, -90], legF: [4, 0, 90] }),
-      P(standFront, { x: 106, torso: -6, armN: [-35, 55], armF: [35, -55], legN: [0, -4, -90], legF: [8, 2, 90] }),
-    ],
-    period: 2.6,
+    frames: [P(standFront, { x: 104, torso: -5, armN: [-35, 55], armF: [35, -55], legN: [-1, -3, -90], legF: [7, 2, 90] })],
+    guides: [{ at: 'pelvis', r: 16, from: 40, to: 320 }],
     glow: ['pelvis'],
   },
   'worlds-greatest': {
@@ -131,18 +125,14 @@ export const FIGURES: Record<string, FigureDef> = {
   },
   'ninety-ninety': {
     frames: [
-      { view: 'front', x: 100, y: 130, torso: -10, armN: [-38, -30], armF: [38, 30], legN: [-96, -112, -90], legF: [94, 62, 90], legFLen: 0.75 },
       { view: 'front', x: 100, y: 130, torso: 10, armN: [-38, -30], armF: [38, 30], legN: [-94, -62, -90], legF: [96, 112, 90], legNLen: 0.75 },
     ],
-    period: 5,
     glow: ['hipN', 'hipF'],
   },
   'windscreen-wipers': {
     frames: [
-      { view: 'front', x: 100, y: 130, torso: -8, armN: [-38, -30], armF: [38, 30], legN: [-150, -20, -90], legF: [-170, 10, 90] },
       { view: 'front', x: 100, y: 130, torso: 8, armN: [-38, -30], armF: [38, 30], legN: [170, -10, -90], legF: [150, 20, 90] },
     ],
-    period: 5,
     glow: ['pelvis'],
   },
   'figure-four': {
@@ -157,7 +147,7 @@ export const FIGURES: Record<string, FigureDef> = {
     frames: [P(supine, {
       x: 104,
       armN: [40, 60], armF: [35, 55],
-      legF: [180, 90, 180], legN: [140, -100, -170],
+      legF: [180, 90, 180], legN: [145, -82, -170],
     })],
     props: [{ type: 'wall', x: 136 }],
     highlight: ['legN-thigh'],
@@ -253,18 +243,14 @@ export const FIGURES: Record<string, FigureDef> = {
   // ---------------------------------------------------------------- before bed
   'neck-release': {
     frames: [
-      P(standFront, { head: 0 }),
-      P(standFront, { head: -28 }),
+      P(standFront, { head: -26 }),
     ],
-    period: 6,
     glow: ['neck'],
   },
   'knees-to-chest': {
     frames: [
-      P(supine, { armN: [140, 170], armF: [136, 166], legN: [215, 110, 180], legF: [212, 108, 180] }),
       P(supine, { armN: [145, 175], armF: [140, 170], legN: [222, 115, 180], legF: [219, 112, 180] }),
     ],
-    period: 5,
     glow: ['pelvis'],
   },
   'single-knee-hug': {

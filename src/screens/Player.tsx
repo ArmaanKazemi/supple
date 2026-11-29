@@ -354,7 +354,7 @@ function Session({ routine, settings, segs }: Loaded) {
             <span ref={pacerEl} className="pacer" style={{ transform: `scale(${pacerScale})` }} />
           )}
           <div className={`ring-figure${seg.kind === 'prep' ? ' preview' : ''}`} key={seg.move.id}>
-            <Figure id={seg.move.id} still={phase === 'paused'} />
+            <Figure id={seg.move.id} />
           </div>
           <div className="label light phase-label">{label}</div>
           {seg.kind === 'work' && seg.reps ? (
