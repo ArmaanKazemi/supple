@@ -195,12 +195,17 @@ function Session({ routine, settings, segs }: Loaded) {
     const root = document.documentElement;
     root.classList.add('lock');
     root.style.setProperty('--session-root', moodRoot(routine.backdrop));
+    // If iOS already keeps the page above the home-indicator strip, don't add
+    // the safe-area padding a second time (it pushed the controls up).
+    const standalone = matchMedia('(display-mode: standalone)').matches;
+    if (standalone && screen.height - window.innerHeight > 20) root.style.setProperty('--player-pb', '16px');
     const meta = document.querySelector('meta[name="theme-color"]');
     const prevTheme = meta?.getAttribute('content');
     meta?.setAttribute('content', moodRoot(routine.backdrop));
     return () => {
       root.classList.remove('lock');
       root.style.removeProperty('--session-root');
+      root.style.removeProperty('--player-pb');
       if (meta && prevTheme) meta.setAttribute('content', prevTheme);
       keepAwake(false);
     };
@@ -361,7 +366,7 @@ function Session({ routine, settings, segs }: Loaded) {
             <span ref={pacerEl} className="pacer" style={{ transform: `scale(${pacerScale})` }} />
           )}
           <div className={`ring-figure${seg.kind === 'prep' ? ' preview' : ''}`} key={seg.move.id}>
-            <Figure id={seg.move.id} />
+            <Figure id={seg.move.id} still={phase === 'paused'} />
           </div>
           <div className="label light phase-label">{label}</div>
           {seg.kind === 'work' && seg.reps ? (

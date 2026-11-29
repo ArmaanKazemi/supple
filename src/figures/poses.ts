@@ -55,7 +55,9 @@ export const FIGURES: Record<string, FigureDef> = {
     glow: ['hipN'],
   },
   'arm-circles': {
-    frames: [P(stand, { armN: [40, 40], armF: [30, 30] }), P(stand, { armN: [150, 150], armF: [140, 140] })],
+    frames: [0, 90, 180, 270].map((a) => P(stand, { armN: [a + 30, a + 30], armF: [a + 22, a + 22] })),
+    period: 3.2,
+    mode: 'loop',
     guides: [{ at: 'shoulderN', r: 47, from: 50, to: 140 }],
     glow: ['shoulderN'],
   },
@@ -69,7 +71,12 @@ export const FIGURES: Record<string, FigureDef> = {
     glow: ['shoulderN', 'shoulderF'],
   },
   'hip-circles': {
-    frames: [P(standFront, { x: 104, torso: -5, armN: [-35, 55], armF: [35, -55], legN: [-1, -3, -90], legF: [7, 2, 90] })],
+    frames: [
+      P(standFront, { x: 95, torso: 5, armN: [-35, 55], armF: [35, -55], legN: [-7, -2, -90], legF: [1, 3, 90] }),
+      P(standFront, { x: 100, y: 68, armN: [-35, 55], armF: [35, -55] }),
+      P(standFront, { x: 105, torso: -5, armN: [-35, 55], armF: [35, -55], legN: [-1, -3, -90], legF: [7, 2, 90] }),
+    ],
+    period: 3,
     guides: [{ at: 'pelvis', r: 16, from: 40, to: 320 }],
     glow: ['pelvis'],
   },
@@ -125,14 +132,18 @@ export const FIGURES: Record<string, FigureDef> = {
   },
   'ninety-ninety': {
     frames: [
+      { view: 'front', x: 100, y: 130, torso: -10, armN: [-38, -30], armF: [38, 30], legN: [-96, -112, -90], legF: [94, 62, 90], legFLen: 0.75 },
       { view: 'front', x: 100, y: 130, torso: 10, armN: [-38, -30], armF: [38, 30], legN: [-94, -62, -90], legF: [96, 112, 90], legNLen: 0.75 },
     ],
+    period: 6,
     glow: ['hipN', 'hipF'],
   },
   'windscreen-wipers': {
     frames: [
+      { view: 'front', x: 100, y: 130, torso: -8, armN: [-38, -30], armF: [38, 30], legN: [-150, -20, -90], legF: [-170, 10, 90] },
       { view: 'front', x: 100, y: 130, torso: 8, armN: [-38, -30], armF: [38, 30], legN: [170, -10, -90], legF: [150, 20, 90] },
     ],
+    period: 6,
     glow: ['pelvis'],
   },
   'figure-four': {
@@ -243,14 +254,18 @@ export const FIGURES: Record<string, FigureDef> = {
   // ---------------------------------------------------------------- before bed
   'neck-release': {
     frames: [
+      P(standFront, { head: 0 }),
       P(standFront, { head: -26 }),
     ],
+    period: 7,
     glow: ['neck'],
   },
   'knees-to-chest': {
     frames: [
-      P(supine, { armN: [145, 175], armF: [140, 170], legN: [222, 115, 180], legF: [219, 112, 180] }),
+      P(supine, { armN: [140, 170], armF: [136, 166], legN: [212, 110, 180], legF: [209, 108, 180] }),
+      P(supine, { armN: [145, 175], armF: [140, 170], legN: [224, 116, 180], legF: [221, 113, 180] }),
     ],
+    period: 5,
     glow: ['pelvis'],
   },
   'single-knee-hug': {

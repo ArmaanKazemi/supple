@@ -1,5 +1,5 @@
-import { memo, useId } from 'react';
-import { FLOOR, solve, type FigureDef, type Joint, type Segment, type Solved } from './rig';
+import { memo, useEffect, useId, useState } from 'react';
+import { FLOOR, poseAt, solve, type FigureDef, type Joint, type Segment, type Solved } from './rig';
 import { FIGURES, FALLBACK } from './poses';
 
 /**
@@ -166,15 +166,35 @@ interface Ids { near: string; far: string; ghost: string; lime: string; shadow: 
 interface Props {
   id: string;
   className?: string;
+  /** Show a still picture (start position as a ghost) instead of moving. */
+  still?: boolean;
 }
 
-export const Figure = memo(function Figure({ id, className }: Props) {
+export const Figure = memo(function Figure({ id, className, still }: Props) {
   const def: FigureDef = FIGURES[id] ?? FALLBACK;
   const u = useId().replace(/[^a-zA-Z0-9]/g, '');
   const ids: Ids = { near: `n${u}`, far: `f${u}`, ghost: `g${u}`, lime: `l${u}`, shadow: `s${u}`, soft: `b${u}` };
 
-  const main = solve(def.frames[def.frames.length - 1]);
-  const ghost = def.frames.length > 1 ? solve(def.frames[0]) : null;
+  // Moves with motion play a slow, eased loop between their key positions.
+  const moving = def.frames.length > 1 && !still;
+  const [t, setT] = useState(0);
+  useEffect(() => {
+    if (!moving || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let raf = 0, last = 0;
+    const start = performance.now();
+    const loop = (now: number) => {
+      if (now - last > 33) {
+        last = now;
+        setT(Math.max(0, now - start) / 1000);
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [moving, id]);
+
+  const main = solve(moving ? poseAt(def, t) : def.frames[def.frames.length - 1]);
+  const ghost = def.frames.length > 1 && !moving ? solve(def.frames[0]) : null;
   const sh = build(main);
   const gh = ghost ? build(ghost) : null;
   const top = main.view === 'top';
@@ -222,7 +242,7 @@ export const Figure = memo(function Figure({ id, className }: Props) {
       )}
 
       {def.glow?.map((g, i) => (
-        <circle key={i} cx={main.j[g][0]} cy={main.j[g][1]} r={13} fill="var(--lime)" opacity={0.35} filter={`url(#${ids.soft})`} />
+        <circle key={i} cx={main.j[g][0]} cy={main.j[g][1]} r={13} fill="var(--lime)" opacity={0.35} filter={moving ? undefined : `url(#${ids.soft})`} />
       ))}
 
       <g filter={`url(#${ids.shadow})`}>
