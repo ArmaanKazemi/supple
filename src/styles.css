@@ -279,3 +279,4 @@ html.lock body { position: fixed; inset: 0; width: 100%; }
 .figure { display: block; width: 100%; height: auto; overflow: visible; }
 .figure-sheet { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 16px; background: #2b3a22; }
 .figure-cell { background: rgba(0,0,0,0.25); border-radius: 14px; padding: 6px; }
+.build { text-align: center; padding: 8px 0 0; color: var(--faint); }

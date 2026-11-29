@@ -66,6 +66,8 @@ export function Settings() {
         <label className="field-row"><span>Sound at each change</span><input type="checkbox" className="switch" checked={s.sound} onChange={(e) => save({ sound: e.target.checked })} /></label>
         <label className="field-row"><span>Haptics</span><input type="checkbox" className="switch" checked={s.haptics} onChange={(e) => save({ haptics: e.target.checked })} /></label>
       </section>
+
+      <p className="label build">Version {__BUILD__}</p>
     </div>
   );
 }
