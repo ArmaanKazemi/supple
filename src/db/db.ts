@@ -1,0 +1,119 @@
+import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import type {
+  DayLog, MediaBlob, Move, Routine, SessionLog, Settings, Test, TestResult,
+} from '../types';
+import { SEED_MOVES } from '../seed/moves';
+import { DEFAULT_SETTINGS, SEED_ROUTINES, SEED_TESTS } from '../seed/routines';
+
+interface SuppleDB extends DBSchema {
+  moves: { key: string; value: Move };
+  routines: { key: string; value: Routine };
+  settings: { key: string; value: Settings };
+  days: { key: string; value: DayLog };
+  sessions: { key: string; value: SessionLog; indexes: { byDate: string } };
+  tests: { key: string; value: Test };
+  testResults: { key: string; value: TestResult; indexes: { byTest: string } };
+  media: { key: string; value: MediaBlob };
+  meta: { key: string; value: { key: string; value: unknown } };
+}
+
+export type StoreName = 'moves' | 'routines' | 'settings' | 'days' | 'sessions' | 'tests' | 'testResults' | 'media';
+
+/** Bump when new seed content ships. Seeds never overwrite your edits. */
+const SEED_VERSION = 1;
+
+let dbPromise: Promise<IDBPDatabase<SuppleDB>> | null = null;
+
+export function db() {
+  if (!dbPromise) {
+    dbPromise = openDB<SuppleDB>('supple', 1, {
+      upgrade(d) {
+        d.createObjectStore('moves', { keyPath: 'id' });
+        d.createObjectStore('routines', { keyPath: 'id' });
+        d.createObjectStore('settings', { keyPath: 'id' });
+        d.createObjectStore('days', { keyPath: 'date' });
+        d.createObjectStore('sessions', { keyPath: 'id' }).createIndex('byDate', 'date');
+        d.createObjectStore('tests', { keyPath: 'id' });
+        d.createObjectStore('testResults', { keyPath: 'id' }).createIndex('byTest', 'testId');
+        d.createObjectStore('media', { keyPath: 'id' });
+        d.createObjectStore('meta', { keyPath: 'key' });
+      },
+    }).then(async (d) => {
+      await seed(d);
+      return d;
+    });
+  }
+  return dbPromise;
+}
+
+async function seed(d: IDBPDatabase<SuppleDB>) {
+  const current = (await d.get('meta', 'seedVersion'))?.value as number | undefined;
+  if (current && current >= SEED_VERSION) return;
+  const tx = d.transaction(['moves', 'routines', 'settings', 'tests', 'meta'], 'readwrite');
+  const addMissing = async <T extends { id: string }>(store: 'moves' | 'routines' | 'tests', items: T[]) => {
+    const s = tx.objectStore(store);
+    for (const item of items) {
+      if (!(await s.get(item.id))) await s.put(item as never);
+    }
+  };
+  await addMissing('moves', SEED_MOVES);
+  await addMissing('routines', SEED_ROUTINES);
+  await addMissing('tests', SEED_TESTS);
+  if (!(await tx.objectStore('settings').get('settings'))) await tx.objectStore('settings').put(DEFAULT_SETTINGS);
+  await tx.objectStore('meta').put({ key: 'seedVersion', value: SEED_VERSION });
+  await tx.done;
+}
+
+// ---- Change notifications (so screens refresh after writes) -----------------
+
+type Listener = () => void;
+const listeners = new Set<Listener>();
+export function subscribe(fn: Listener) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+function changed() {
+  listeners.forEach((l) => l());
+}
+
+// ---- Reads ------------------------------------------------------------------
+
+export async function getSettings(): Promise<Settings> {
+  return (await (await db()).get('settings', 'settings')) ?? DEFAULT_SETTINGS;
+}
+export async function getMoves(): Promise<Map<string, Move>> {
+  const all = await (await db()).getAll('moves');
+  return new Map(all.map((m) => [m.id, m]));
+}
+export async function getRoutines(): Promise<Routine[]> {
+  return (await db()).getAll('routines');
+}
+export async function getRoutine(id: string) {
+  return (await db()).get('routines', id);
+}
+export async function getDay(date: string): Promise<DayLog> {
+  return (await (await db()).get('days', date)) ?? { date };
+}
+export async function getSessionsBetween(from: string, to: string): Promise<SessionLog[]> {
+  return (await db()).getAllFromIndex('sessions', 'byDate', IDBKeyRange.bound(from, to));
+}
+export async function getAllSessions(): Promise<SessionLog[]> {
+  return (await db()).getAll('sessions');
+}
+
+// ---- Writes -----------------------------------------------------------------
+
+export async function putDay(day: DayLog) {
+  await (await db()).put('days', day);
+  changed();
+}
+export async function putSettings(s: Settings) {
+  await (await db()).put('settings', s);
+  changed();
+}
+export async function addSession(s: SessionLog) {
+  await (await db()).put('sessions', s);
+  changed();
+}
+
+export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
