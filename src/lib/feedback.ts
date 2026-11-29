@@ -43,7 +43,7 @@ function tone(freq: number, start: number, dur: number, peak: number) {
   o2.stop(t + dur + 0.05);
 }
 
-export type Cue = 'move' | 'side' | 'go' | 'finish' | 'tick';
+export type Cue = 'move' | 'side' | 'go' | 'finish' | 'tick' | 'contract' | 'relax';
 
 export function chime(cue: Cue) {
   if (!ctx) return;
@@ -53,6 +53,8 @@ export function chime(cue: Cue) {
     case 'side': tone(659, 0, 1.0, 0.13); break;
     case 'go': tone(784, 0, 0.9, 0.12); break;
     case 'tick': tone(1046, 0, 0.25, 0.05); break;
+    case 'contract': tone(440, 0, 0.6, 0.14); tone(440, 0.22, 0.6, 0.1); break;
+    case 'relax': tone(698, 0, 1.6, 0.12); tone(523, 0.2, 1.8, 0.08); break;
     case 'finish': tone(523, 0, 1.6, 0.14); tone(659, 0.18, 1.6, 0.12); tone(784, 0.36, 2.2, 0.12); break;
   }
 }

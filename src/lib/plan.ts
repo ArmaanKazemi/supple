@@ -1,6 +1,6 @@
 import type { Move, Routine, SessionLog, Settings } from '../types';
 import { parseHM } from './date';
-import { buildTimeline, totalSeconds, workSeconds } from './timeline';
+import { buildTimeline, totalSeconds, workSeconds, type PlanContext } from './timeline';
 
 export interface PlannedSession {
   routine: Routine;
@@ -30,11 +30,12 @@ export function anchorMinutes(r: Routine, s: Settings) {
 
 export function planDay(
   date: Date, settings: Settings, routines: Routine[], moves: Map<string, Move>, logs: SessionLog[],
+  ctx: PlanContext = {},
 ): PlannedSession[] {
   return routines
     .filter((r) => isPlannedOn(r, date, settings))
     .map((routine) => {
-      const segs = buildTimeline(routine, moves);
+      const segs = buildTimeline(routine, moves, ctx);
       const workSec = workSeconds(segs);
       const mine = logs.filter((l) => l.routineId === routine.id);
       const doneSec = Math.min(workSec, mine.reduce((a, l) => a + l.completedSec, 0));
@@ -59,3 +60,8 @@ export function completion(plan: PlannedSession[]) {
   const done = counted.reduce((a, p) => a + (p.done ? p.workSec : p.doneSec), 0);
   return Math.min(1, done / total);
 }
+
+export const contextFor = (settings: Settings, recovery?: string): PlanContext => ({
+  gentle: recovery === 'red',
+  sensitiveJoints: settings.sensitiveJoints,
+});

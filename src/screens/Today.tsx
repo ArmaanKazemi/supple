@@ -4,9 +4,9 @@ import {
 } from '../db/db';
 import { useLive } from '../lib/useLive';
 import { dateKey, formatHM, minutesNow, shortDate, weekStart } from '../lib/date';
-import { completion, planDay, type PlannedSession } from '../lib/plan';
+import { completion, contextFor, planDay, type PlannedSession } from '../lib/plan';
 import { minutes, streak } from '../lib/stats';
-import type { DayType, Recovery } from '../types';
+import type { DayType, Move, Recovery } from '../types';
 import { Backdrop } from '../ui/Backdrop';
 import { Ring } from '../ui/Ring';
 import { Icon } from '../ui/Icon';
@@ -41,9 +41,9 @@ export function Today() {
       getSessionsBetween(dateKey(weekStart(now)), today),
       getAllSessions(),
     ]);
-    const plan = planDay(now, settings, routines, moves, todayLogs);
+    const plan = planDay(now, settings, routines, moves, todayLogs, contextFor(settings, day.recovery));
     return {
-      settings, routines, day, plan,
+      settings, routines, day, plan, moves,
       pct: completion(plan),
       streak: streak(all, now),
       weekMin: minutes(weekLogs),
@@ -95,7 +95,9 @@ export function Today() {
       <section className="card cream fade-up" style={{ animationDelay: '60ms' }}>
         <div className="row-between">
           <span className="label dark">Recovery</span>
-          <span className="muted-dark small">{day.recovery ? 'Tapped from WHOOP' : 'Tap this morning'}</span>
+          <span className="muted-dark small">
+            {day.recovery === 'red' ? 'Gentle versions today' : day.recovery ? 'Tapped from WHOOP' : 'Tap this morning'}
+          </span>
         </div>
         <div className="marker-bar">
           {RECOVERY.map((r) => (
@@ -128,7 +130,7 @@ export function Today() {
       <section className="fade-up" style={{ animationDelay: '180ms' }}>
         <div className="section-head"><span className="label">Today's sessions</span><span className="label">{plan.length}</span></div>
         <div className="sessions">
-          {plan.map((p) => <SessionCard key={p.routine.id} p={p} nowMin={nowMin} />)}
+          {plan.map((p) => <SessionCard key={p.routine.id} p={p} nowMin={nowMin} figure={figureOf(data.moves, p.routine.steps[0]?.moveId)} />)}
         </div>
       </section>
 
@@ -149,7 +151,13 @@ export function Today() {
   );
 }
 
-function SessionCard({ p, nowMin }: { p: PlannedSession; nowMin: number }) {
+function figureOf(moves: Map<string, Move>, id?: string) {
+  if (!id) return undefined;
+  const m = moves.get(id);
+  return m?.figure ?? id;
+}
+
+function SessionCard({ p, nowMin, figure }: { p: PlannedSession; nowMin: number; figure?: string }) {
   const mins = Math.round(p.totalSec / 60);
   const partial = !p.done && p.doneSec > 0 ? Math.round((p.doneSec / p.workSec) * 100) : 0;
   const due = !p.done && nowMin >= p.at && nowMin < p.at + 60;
@@ -157,7 +165,7 @@ function SessionCard({ p, nowMin }: { p: PlannedSession; nowMin: number }) {
     <a className={`session${p.done ? ' done' : ''}`} href={`#/play/${p.routine.id}`}>
       <div className="session-thumb">
         <Backdrop mood={p.routine.backdrop} seed={2} shade="none" />
-        {!p.done && p.routine.steps[0] && <div className="thumb-fig"><Figure id={p.routine.steps[0].moveId} still /></div>}
+        {!p.done && figure && <div className="thumb-fig"><Figure id={figure} still /></div>}
         {p.done && <span className="thumb-check"><Icon name="check" size={18} stroke={2.2} /></span>}
       </div>
       <div className="session-body">
