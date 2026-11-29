@@ -77,6 +77,9 @@ export function subscribe(fn: Listener) {
   listeners.add(fn);
   return () => listeners.delete(fn);
 }
+export function notifyChanged() {
+  changed();
+}
 function changed() {
   listeners.forEach((l) => l());
 }

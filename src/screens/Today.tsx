@@ -25,8 +25,11 @@ const RECOVERY: { id: Recovery; label: string }[] = [
 function useMinuteClock() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 30_000);
-    return () => clearInterval(t);
+    const tick = () => setNow(new Date());
+    const t = setInterval(tick, 30_000);
+    const onVis = () => document.visibilityState === 'visible' && tick();
+    document.addEventListener('visibilitychange', onVis);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVis); };
   }, []);
   return now;
 }
@@ -56,6 +59,8 @@ export function Today() {
   const nowMin = minutesNow(now);
   const next = plan.find((p) => !p.done && !p.routine.optional && p.at + 60 > nowMin) ?? plan.find((p) => !p.done);
   const planned = new Set(plan.map((p) => p.routine.id));
+  // A session is "due" from 15 min before its time until 90 min after.
+  const due = plan.find((p) => !p.done && nowMin >= p.at - 15 && nowMin < p.at + 90);
   const others = routines.filter((r) => !planned.has(r.id));
 
   const setRecovery = (r: Recovery) => putDay({ ...day, recovery: day.recovery === r ? undefined : r });
@@ -69,6 +74,8 @@ export function Today() {
         </div>
         <a className="glass-btn" href="#/settings" aria-label="Settings"><Icon name="settings" /></a>
       </header>
+
+      {due && <DueBanner p={due} nowMin={nowMin} />}
 
       {/* Hero */}
       <section className="hero card-photo fade-up">
@@ -148,6 +155,20 @@ export function Today() {
         </section>
       )}
     </div>
+  );
+}
+
+function DueBanner({ p, nowMin }: { p: PlannedSession; nowMin: number }) {
+  const until = p.at - nowMin;
+  return (
+    <a className="due-banner fade-up" href={`#/play/${p.routine.id}`}>
+      <span className="due-dot" />
+      <div className="due-text">
+        <div className="label dark">{until > 0 ? `Starts in ${until} min` : 'Due now'}</div>
+        <div className="due-title">{p.routine.name} · {Math.round(p.totalSec / 60)} min</div>
+      </div>
+      <span className="round-btn sm dark"><Icon name="arrow" size={18} /></span>
+    </a>
   );
 }
 
