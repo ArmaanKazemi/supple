@@ -114,3 +114,10 @@ export const Backdrop = memo(function Backdrop({ mood, seed = 1, photoUrl, shade
     </div>
   );
 });
+
+/** A dark tone of a mood, matching the bottom of a fully shaded backdrop. */
+export function moodRoot(mood: BackdropId) {
+  const hex = MOODS[mood].base.slice(1);
+  const c = [0, 2, 4].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.42));
+  return `rgb(${c.join(',')})`;
+}

@@ -195,15 +195,19 @@ h1, h2, p { margin: 0; }
 
 /* ---------- Player ---------- */
 .player {
-  position: fixed; inset: 0; height: 100%;
+  /* 100lvh reaches the very bottom edge of the screen in a home-screen app,
+     including the strip behind the home indicator. */
+  position: fixed; top: 0; left: 0; right: 0; height: 100lvh;
   display: flex; flex-direction: column; isolation: isolate;
   padding: calc(var(--safe-top) + 10px) 18px calc(var(--safe-bottom) + 18px);
   touch-action: manipulation;
 }
 /* Paint the backdrop well past every edge so no strip of page shows on iOS. */
 .player > .bd { inset: -120px 0 -240px 0; }
-html.lock, html.lock body { overflow: hidden; overscroll-behavior: none; height: 100%; background: #1a1c17; }
-html.lock body { position: fixed; inset: 0; width: 100%; }
+/* During a session: no page scrolling, and nothing may clip the player.
+   The root colour fills any strip iOS keeps outside the page. */
+html.lock { overflow: hidden; overscroll-behavior: none; background: var(--session-root, #14150f); }
+html.lock body { overflow: visible; overscroll-behavior: none; background: transparent; }
 .story-bars { display: flex; gap: 4px; padding: 4px 2px 0; }
 .story-bar { flex: 1; height: 2px; border-radius: 2px; background: rgba(255, 255, 255, 0.25); overflow: hidden; }
 .story-bar span { display: block; height: 100%; background: #fff; transition: width 1s linear; }

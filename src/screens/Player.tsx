@@ -5,7 +5,7 @@ import { dateKey, formatClock } from '../lib/date';
 import { buzz, chime, keepAwake, unlockAudio, type Cue } from '../lib/feedback';
 import { buildTimeline, doseLabel, workSeconds, type Segment } from '../lib/timeline';
 import type { Move, Routine, Settings } from '../types';
-import { Backdrop } from '../ui/Backdrop';
+import { Backdrop, moodRoot } from '../ui/Backdrop';
 import { Icon } from '../ui/Icon';
 import { Ring } from '../ui/Ring';
 
@@ -192,9 +192,16 @@ function Session({ routine, settings, segs }: Loaded) {
   }, [phase, log]);
 
   useEffect(() => {
-    document.documentElement.classList.add('lock');
+    const root = document.documentElement;
+    root.classList.add('lock');
+    root.style.setProperty('--session-root', moodRoot(routine.backdrop));
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const prevTheme = meta?.getAttribute('content');
+    meta?.setAttribute('content', moodRoot(routine.backdrop));
     return () => {
-      document.documentElement.classList.remove('lock');
+      root.classList.remove('lock');
+      root.style.removeProperty('--session-root');
+      if (meta && prevTheme) meta.setAttribute('content', prevTheme);
       keepAwake(false);
     };
   }, []);
